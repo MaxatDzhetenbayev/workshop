@@ -25,7 +25,7 @@ export function ChatRoom({
   participants,
   className,
 }: ChatRoomProps) {
-  const { messages, isLoading } = useChatMessages(chat.id, true);
+  const { messages, isLoading, addMessage } = useChatMessages(chat.id, true);
   const { sendMessage, isLoading: isSending } = useSendMessage(chat.id);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const prevMessagesLengthRef = useRef(0);
@@ -63,7 +63,11 @@ export function ChatRoom({
   }, [messages.length]);
 
   const handleSend = async (content: string) => {
-    await sendMessage(content);
+    const newMessage = await sendMessage(content);
+    // Оптимистично добавляем сообщение в список
+    if (newMessage) {
+      addMessage(newMessage);
+    }
   };
 
   return (

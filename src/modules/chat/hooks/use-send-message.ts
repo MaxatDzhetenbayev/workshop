@@ -38,7 +38,20 @@ export function useSendMessage(chatId: string | null) {
       }
 
       const data = await response.json();
-      return data.message;
+      // Преобразуем Date в строки для соответствия типу Message
+      // Next.js автоматически сериализует Date в строки, но на всякий случай проверяем
+      const message = data.message;
+      return {
+        ...message,
+        createdAt:
+          typeof message.createdAt === "string"
+            ? message.createdAt
+            : new Date(message.createdAt).toISOString(),
+        updatedAt:
+          typeof message.updatedAt === "string"
+            ? message.updatedAt
+            : new Date(message.updatedAt).toISOString(),
+      };
     } catch (err) {
       const error =
         err instanceof Error ? err : new Error("Неизвестная ошибка");

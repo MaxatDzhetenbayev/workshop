@@ -19,6 +19,7 @@ export async function GET(
     const { chatId } = await params;
     const searchParams = request.nextUrl.searchParams;
     const lastMessageId = searchParams.get("lastMessageId");
+    const lastMessageCreatedAt = searchParams.get("lastMessageCreatedAt");
     const startTime = Date.now();
 
     // Проверяем существование чата
@@ -53,11 +54,63 @@ export async function GET(
     }
 
     // Long polling: ждем новые сообщения
+    // Используем createdAt для более надежного сравнения (есть индекс [chatId, createdAt])
+    let lastMessageCreatedAtDate: Date | null = null;
+    
+    // Если передан lastMessageCreatedAt, используем его
+    if (lastMessageCreatedAt) {
+      lastMessageCreatedAtDate = new Date(lastMessageCreatedAt);
+    } else if (lastMessageId) {
+      // Если не передан createdAt, но есть lastMessageId, находим сообщение и берем его createdAt
+      const lastMessage = await prisma.message.findUnique({
+        where: { id: lastMessageId },
+        select: { createdAt: true },
+      });
+      if (lastMessage) {
+        lastMessageCreatedAtDate = lastMessage.createdAt;
+      } else {
+        // Если сообщение не найдено, возвращаем все сообщения (начальная загрузка)
+        const allMessages = await prisma.message.findMany({
+          where: { chatId },
+          include: {
+            user: {
+              select: {
+                id: true,
+                email: true,
+                name: true,
+              },
+            },
+          },
+          orderBy: { createdAt: "asc" },
+        });
+        return NextResponse.json({ messages: allMessages });
+      }
+    }
+
+    // Если нет lastMessageCreatedAtDate, значит это первый запрос без lastMessageId
+    // Такая ситуация уже обработана выше, но на всякий случай проверяем
+    if (!lastMessageCreatedAtDate) {
+      const allMessages = await prisma.message.findMany({
+        where: { chatId },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              name: true,
+            },
+          },
+        },
+        orderBy: { createdAt: "asc" },
+      });
+      return NextResponse.json({ messages: allMessages });
+    }
+
     while (Date.now() - startTime < POLLING_TIMEOUT) {
       const messages = await prisma.message.findMany({
         where: {
           chatId,
-          id: { gt: lastMessageId },
+          createdAt: { gt: lastMessageCreatedAtDate },
         },
         include: {
           user: {
