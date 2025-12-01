@@ -20,7 +20,9 @@ export function ChatUserList({
 }: ChatUserListProps) {
   return (
     <div className={cn("space-y-2", className)}>
-      <h3 className="text-sm font-semibold mb-3">Участники ({participants.length})</h3>
+      <h3 className="text-sm font-semibold mb-3">
+        Участники ({participants.length})
+      </h3>
       <div className="space-y-1">
         {participants.map((participant) => (
           <div
@@ -35,14 +37,10 @@ export function ChatUserList({
             <div className="font-medium">
               {participant.user.name || participant.user.email}
             </div>
-            {participant.userId === currentUserId && (
-              <div className="text-xs text-muted-foreground">Вы</div>
-            )}
+            {/* Вы */}
           </div>
         ))}
       </div>
     </div>
   );
 }
-
-

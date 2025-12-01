@@ -130,12 +130,7 @@ export default async function ChatPage({
       <div className="h-screen flex flex-col">
         <div className="flex items-center justify-between p-4 border-b shrink-0">
           <div className="flex items-center gap-4">
-            <Link href="/chats">
-              <Button variant="ghost" size="icon">
-                <ArrowLeft className="size-4" />
-                <span className="sr-only">Назад к списку чатов</span>
-              </Button>
-            </Link>
+						{/* Назад к списку чатов */}
             <h1 className="text-lg font-semibold">{updatedChat.name}</h1>
           </div>
           <LogoutButton />
